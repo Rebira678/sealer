@@ -45,50 +45,46 @@ In our reference benchmark (`sealer-demo-repo`):
 
 ```mermaid
 flowchart TD
-    subgraph Frontend["Web UI (React 18 + Vite + Tailwind)"]
-        CC["Command Center (Funnel Metrics)"]
+    subgraph UI["Web Client (React 18 + Vite + Tailwind)"]
+        direction LR
+        CC["Command Center"]
         FQ["Findings Queue"]
-        FD["Finding Detail (Evidence Viewer)"]
+        FD["Finding Detail"]
         AS["Autonomy Settings"]
         AL["Audit Log"]
     end
 
-    subgraph Backend["Go Backend Daemon (:8081)"]
+    subgraph Daemon["Go Daemon (cmd/sealer)"]
         API["REST API Router (/api/*)"]
-        ORCH["Orchestrator"]
-        
-        subgraph Pipeline["Security Analysis Pipeline"]
-            SCAN["Scanner (npm audit + OSV.dev)"]
-            PRE["Deterministic Pre-check (Import Analyzer)"]
-            AGENT["Gemini Agent (Batch Reachability & Usage Analysis)"]
-            POLICY["Policy Engine (Observe / Propose / Auto-Act)"]
-        end
-        
-        subgraph Storage["Persistence & Integrity"]
-            DB[(SQLite Database)]
-            FSM["Finding State Machine"]
-            AUDIT["Append-Only Audit Logger"]
-        end
-        
-        subgraph Integrations["External Dispatchers"]
-            GH["GitHub Client (PRs, Branches, CI Poll)"]
-            DISC["Discord Notifier (Webhook Alerts)"]
-            EMAIL["Resend Email (Weekly HTML Digest)"]
-        end
+        ORCH["Orchestrator Engine"]
+        SCAN["Scanner (npm audit + OSV.dev)"]
+        PRE["Deterministic Pre-check"]
+        AGENT["Gemini Reachability Agent"]
+        POLICY["Policy Engine"]
+        FSM["Finding State Machine"]
+        DB[("SQLite Database")]
+        AUDIT["Append-Only Audit Ledger"]
     end
 
-    CC & FQ & FD & AS & AL <-->|Bearer Token Auth| API
+    subgraph External["External Integrations"]
+        direction LR
+        GH["GitHub API (PRs & CI)"]
+        DISC["Discord Webhooks"]
+        EMAIL["Resend Email (Weekly Digest)"]
+    end
+
+    UI -->|Bearer Token Auth| API
     API --> ORCH
     ORCH --> SCAN
     SCAN --> PRE
-    PRE -->|Imported Packages| AGENT
-    PRE -->|Unimported Packages| FSM
-    AGENT -->|Structured Verdicts| FSM
+    PRE -->|Imported| AGENT
+    PRE -->|Unimported| FSM
+    AGENT -->|Verdicts| FSM
     FSM --> DB
     FSM --> AUDIT
     ORCH --> POLICY
-    POLICY -->|Auto-act / Approved| GH
-    GH -->|Workflow Status| ORCH
+    POLICY -->|Auto-Act / Approved| GH
+    GH -->|Workflow Run Status| ORCH
     ORCH --> DISC
     ORCH --> EMAIL
 ```
