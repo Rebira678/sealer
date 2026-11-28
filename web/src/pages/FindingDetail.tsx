@@ -27,12 +27,12 @@ function EvidenceSnippet({ evidence }: { evidence: Evidence }) {
 
 function UpgradeTypeBadge({ type }: { type: string }) {
   const styles: Record<string, string> = {
-    patch: 'bg-green-100 text-green-800',
-    minor: 'bg-yellow-100 text-yellow-800',
-    major: 'bg-red-100 text-red-800',
+    patch: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+    minor: 'bg-amber-50 text-amber-800 border border-amber-200',
+    major: 'bg-rose-50 text-rose-800 border border-rose-200',
   }
   return (
-    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${styles[type] || 'bg-gray-100 text-gray-700'}`}>
+    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${styles[type] || 'bg-gray-100 text-gray-700 border border-gray-200'}`}>
       {type}
     </span>
   )
@@ -40,12 +40,12 @@ function UpgradeTypeBadge({ type }: { type: string }) {
 
 function BreakingRiskBadge({ risk }: { risk: string }) {
   const styles: Record<string, string> = {
-    low: 'bg-green-100 text-green-800',
-    medium: 'bg-yellow-100 text-yellow-800',
-    high: 'bg-red-100 text-red-800',
+    low: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+    medium: 'bg-amber-50 text-amber-800 border border-amber-200',
+    high: 'bg-rose-50 text-rose-800 border border-rose-200',
   }
   return (
-    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${styles[risk] || 'bg-gray-100 text-gray-700'}`}>
+    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${styles[risk] || 'bg-gray-100 text-gray-700 border border-gray-200'}`}>
       {risk} risk
     </span>
   )
@@ -148,8 +148,8 @@ export default function FindingDetail() {
             <StateBadge state={finding.state} />
             <SeverityBadge severity={finding.severity} />
             {finding.reachable !== null && (
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded ${finding.reachable ? 'bg-red-50 text-red-700' : 'bg-gray-50 text-gray-600'}`}>
-                {finding.reachable ? '⚠ REACHABLE' : '✓ NOT REACHABLE'}
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded ${finding.reachable ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-gray-100 text-gray-600 border border-gray-200'}`}>
+                {finding.reachable ? 'REACHABLE' : 'NOT REACHABLE'}
               </span>
             )}
           </div>
@@ -248,7 +248,7 @@ export default function FindingDetail() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Fix version</span>
-                  <span className="font-mono font-semibold text-green-700">{finding.fix_version || '—'}</span>
+                  <span className="font-mono font-semibold text-gray-900">{finding.fix_version || '—'}</span>
                 </div>
                 {verdict && (
                   <>
@@ -276,14 +276,14 @@ export default function FindingDetail() {
                     href={finding.pr_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline font-medium flex items-center gap-1"
+                    className="text-gray-900 underline hover:text-gray-600 font-medium flex items-center gap-1"
                   >
-                    View PR ↗
+                    View PR
                   </a>
                   {finding.ci_status && (
                     <div className="flex items-center gap-2 mt-2">
                       <span className="text-gray-500">CI Status</span>
-                      <span className={`font-medium ${finding.ci_status === 'passed' ? 'text-green-600' : finding.ci_status === 'failed' ? 'text-red-600' : 'text-gray-600'}`}>
+                      <span className={`font-medium ${finding.ci_status === 'passed' ? 'text-emerald-700' : finding.ci_status === 'failed' ? 'text-rose-700' : 'text-gray-600'}`}>
                         {finding.ci_status}
                       </span>
                     </div>

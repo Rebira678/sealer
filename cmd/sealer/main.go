@@ -21,7 +21,7 @@ import (
 
 func main() {
 	log.SetFlags(log.LstdFlags | log.Lshortfile)
-	log.Println("🔒 Sealer starting...")
+	log.Println("Sealer starting...")
 
 	cfg, err := config.Load()
 	if err != nil {

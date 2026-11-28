@@ -5,37 +5,6 @@ import { Card, CardContent } from '../components/Card'
 import { Button } from '../components/Button'
 import { LoadingSpinner, ErrorMessage } from '../components/States'
 
-function FunnelStep({
-  label,
-  value,
-  color,
-  borderColor,
-  arrowColor,
-  showArrow = true,
-}: {
-  number: number
-  label: string
-  value: number
-  color: string
-  borderColor: string
-  arrowColor: string
-  showArrow?: boolean
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <div className={`flex flex-col items-center rounded-xl border-2 ${borderColor} ${color} px-8 py-6 min-w-[140px] shadow-sm`}>
-        <span className="text-4xl font-bold tabular-nums">{value}</span>
-        <span className="text-xs font-medium mt-1 opacity-80 text-center">{label}</span>
-      </div>
-      {showArrow && (
-        <svg className={`w-6 h-6 ${arrowColor} flex-shrink-0`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-        </svg>
-      )}
-    </div>
-  )
-}
-
 function RepoHealth({ overview }: { overview: Overview }) {
   const repo = overview.repository
   const scan = overview.last_scan
@@ -51,7 +20,7 @@ function RepoHealth({ overview }: { overview: Overview }) {
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-green-400" />
+              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
               {repo?.owner}/{repo?.name}
             </h3>
             <p className="text-xs text-gray-500 mt-1">
@@ -62,7 +31,7 @@ function RepoHealth({ overview }: { overview: Overview }) {
             <p>Last scan</p>
             <p className="font-medium text-gray-600">{formatDate(repo?.last_scan_at ?? null)}</p>
             {scan && (
-              <p className={`mt-1 font-medium ${scan.status === 'completed' ? 'text-green-600' : scan.status === 'running' ? 'text-blue-600' : 'text-red-600'}`}>
+              <p className={`mt-1 font-medium ${scan.status === 'completed' ? 'text-emerald-600' : scan.status === 'running' ? 'text-gray-900' : 'text-rose-600'}`}>
                 {scan.status}
               </p>
             )}
@@ -105,7 +74,6 @@ export default function CommandCenter() {
     try {
       await api.triggerScan()
       setScanMessage('Scan started — results will appear as the agent investigates findings.')
-      // Refresh after a moment
       setTimeout(fetchOverview, 3000)
     } catch (e) {
       setScanMessage('Scan failed: ' + (e as Error).message)
@@ -137,65 +105,73 @@ export default function CommandCenter() {
       </div>
 
       {scanMessage && (
-        <div className="rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-800">
+        <div className="rounded-md bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-800">
           {scanMessage}
         </div>
       )}
 
       {/* The Funnel — hero element */}
       <Card>
-        <CardContent className="pt-6 pb-6">
-          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-6">
-            Security Funnel
-          </h2>
-          <div className="flex items-center gap-1 flex-wrap">
-            <FunnelStep
-              number={1}
-              label="Advisories Detected"
-              value={overview.advisories_detected}
-              color="bg-blue-50 text-blue-900"
-              borderColor="border-blue-200"
-              arrowColor="text-blue-300"
-            />
-            <FunnelStep
-              number={2}
-              label="Actually Reachable"
-              value={overview.reachable}
-              color="bg-orange-50 text-orange-900"
-              borderColor="border-orange-200"
-              arrowColor="text-orange-300"
-            />
-            <FunnelStep
-              number={3}
-              label="PRs Opened"
-              value={overview.prs_opened}
-              color="bg-teal-50 text-teal-900"
-              borderColor="border-teal-200"
-              arrowColor="text-teal-300"
-            />
-            <FunnelStep
-              number={4}
-              label="CI Passing"
-              value={overview.ci_passing}
-              color="bg-green-50 text-green-900"
-              borderColor="border-green-200"
-              arrowColor="text-green-300"
-              showArrow={false}
-            />
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              Security Funnel
+            </h2>
+            <span className="text-xs text-gray-400">Automated triage pipeline</span>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-gray-200 rounded-lg border border-gray-200 bg-gray-50/50 overflow-hidden">
+            <div className="p-5 bg-white">
+              <span className="text-xs font-medium text-gray-500 block mb-1">Advisories Detected</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-bold text-gray-900 tabular-nums">{overview.advisories_detected}</span>
+                <span className="text-xs text-gray-400">in scan</span>
+              </div>
+            </div>
+
+            <div className="p-5 bg-white">
+              <span className="text-xs font-medium text-gray-500 block mb-1">Actually Reachable</span>
+              <div className="flex items-baseline gap-2">
+                <span className={`text-3xl font-bold tabular-nums ${overview.reachable > 0 ? 'text-rose-600' : 'text-gray-900'}`}>
+                  {overview.reachable}
+                </span>
+                <span className="text-xs text-gray-400">code exposed</span>
+              </div>
+            </div>
+
+            <div className="p-5 bg-white">
+              <span className="text-xs font-medium text-gray-500 block mb-1">PRs Opened</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-bold text-gray-900 tabular-nums">{overview.prs_opened}</span>
+                <span className="text-xs text-gray-400">fixes proposed</span>
+              </div>
+            </div>
+
+            <div className="p-5 bg-white">
+              <span className="text-xs font-medium text-gray-500 block mb-1">CI Passing</span>
+              <div className="flex items-baseline gap-2">
+                <span className={`text-3xl font-bold tabular-nums ${overview.ci_passing > 0 ? 'text-emerald-600' : 'text-gray-900'}`}>
+                  {overview.ci_passing}
+                </span>
+                <span className="text-xs text-gray-400">verified clean</span>
+              </div>
+            </div>
           </div>
 
           {/* Reduction callout */}
           {overview.advisories_detected > 0 && (
-            <div className="mt-6 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3">
-              <p className="text-sm text-gray-700">
-                <span className="font-semibold">
+            <div className="mt-4 rounded-md bg-gray-50 border border-gray-200 px-4 py-3 flex items-center justify-between text-xs text-gray-700">
+              <p>
+                <span className="font-semibold text-gray-900">
                   {overview.advisories_detected - overview.reachable} of {overview.advisories_detected}
                 </span>{' '}
                 advisories are unreachable in your code — Sealer filtered the noise.
-                {overview.reachable > 0 && (
-                  <> <span className="font-semibold text-orange-700">{overview.reachable} need attention.</span></>
-                )}
               </p>
+              {overview.reachable > 0 && (
+                <span className="font-medium text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
+                  {overview.reachable} need attention
+                </span>
+              )}
             </div>
           )}
         </CardContent>

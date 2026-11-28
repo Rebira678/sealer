@@ -3,34 +3,6 @@ import { api } from '../lib/api'
 import type { AuditEvent } from '../types/api'
 import { LoadingSpinner, ErrorMessage, EmptyState } from '../components/States'
 
-const EVENT_ICONS: Record<string, string> = {
-  scan_started: '📡',
-  scan_completed: '✅',
-  finding_detected: '🔍',
-  agent_step: '🤖',
-  verdict: '⚖',
-  state_transition: '🔄',
-  pr_opened: '🔧',
-  pr_reverted: '↩️',
-  notification_sent: '🔔',
-  policy_decision: '📋',
-  settings_updated: '⚙',
-}
-
-const EVENT_COLORS: Record<string, string> = {
-  scan_started: 'text-blue-700 bg-blue-50 border-blue-200',
-  scan_completed: 'text-green-700 bg-green-50 border-green-200',
-  finding_detected: 'text-orange-700 bg-orange-50 border-orange-200',
-  agent_step: 'text-purple-700 bg-purple-50 border-purple-200',
-  verdict: 'text-indigo-700 bg-indigo-50 border-indigo-200',
-  state_transition: 'text-gray-700 bg-gray-50 border-gray-200',
-  pr_opened: 'text-teal-700 bg-teal-50 border-teal-200',
-  pr_reverted: 'text-red-700 bg-red-50 border-red-200',
-  notification_sent: 'text-yellow-700 bg-yellow-50 border-yellow-200',
-  policy_decision: 'text-slate-700 bg-slate-50 border-slate-200',
-  settings_updated: 'text-gray-700 bg-gray-50 border-gray-200',
-}
-
 function formatPayload(payloadJSON: string): string {
   try {
     const obj = JSON.parse(payloadJSON)
@@ -42,8 +14,6 @@ function formatPayload(payloadJSON: string): string {
 
 function AuditEventRow({ event }: { event: AuditEvent }) {
   const [expanded, setExpanded] = useState(false)
-  const icon = EVENT_ICONS[event.type] || '📌'
-  const colorClass = EVENT_COLORS[event.type] || 'text-gray-700 bg-gray-50 border-gray-200'
 
   const payload = (() => {
     try { return JSON.parse(event.payload_json) } catch { return null }
@@ -61,38 +31,48 @@ function AuditEventRow({ event }: { event: AuditEvent }) {
     return ''
   })()
 
+  const getIndicatorColor = (type: string) => {
+    if (type === 'scan_completed' || type === 'pr_opened') return 'bg-emerald-500'
+    if (type === 'pr_reverted' || (type === 'verdict' && payload?.reachable)) return 'bg-rose-500'
+    return 'bg-gray-400'
+  }
+
   return (
-    <div className={`rounded-lg border px-4 py-3 ${colorClass}`}>
+    <div className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50/50 transition-colors">
       <div
-        className="flex items-start gap-3 cursor-pointer"
+        className="flex items-center gap-3 px-4 py-3 cursor-pointer"
         onClick={() => setExpanded(!expanded)}
       >
-        <span className="text-base flex-shrink-0">{icon}</span>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className={`w-2 h-2 rounded-full ${getIndicatorColor(event.type)}`} />
+          <span className="text-xs font-mono font-medium text-gray-700 uppercase tracking-wide">
+            {event.type.replace(/_/g, ' ')}
+          </span>
+        </div>
+
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide">
-              {event.type.replace(/_/g, ' ')}
-            </span>
-            <span className="text-xs opacity-60 flex-shrink-0 font-mono">
-              {new Date(event.created_at).toLocaleTimeString()}
-            </span>
-          </div>
-          {summary && <p className="text-xs opacity-80 mt-0.5 truncate">{summary}</p>}
+          {summary && <p className="text-xs text-gray-600 truncate">{summary}</p>}
           {event.finding_id && (
-            <span className="text-xs opacity-50">finding #{event.finding_id}</span>
+            <span className="text-xs text-gray-400 font-mono">finding #{event.finding_id}</span>
           )}
         </div>
-        <svg
-          className={`w-3.5 h-3.5 opacity-50 flex-shrink-0 mt-0.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
-          fill="none" viewBox="0 0 24 24" stroke="currentColor"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className="text-xs text-gray-400 font-mono">
+            {new Date(event.created_at).toLocaleTimeString()}
+          </span>
+          <svg
+            className={`w-3.5 h-3.5 text-gray-400 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
       </div>
 
       {expanded && (
-        <div className="mt-3 pt-3 border-t border-current border-opacity-20">
-          <pre className="text-xs font-mono opacity-70 whitespace-pre-wrap overflow-x-auto">
+        <div className="px-4 pb-3 pt-2 border-t border-gray-100 bg-gray-50/50">
+          <pre className="text-xs font-mono text-gray-700 whitespace-pre-wrap overflow-x-auto">
             {formatPayload(event.payload_json)}
           </pre>
         </div>

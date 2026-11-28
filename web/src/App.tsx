@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
 import CommandCenter from './pages/CommandCenter'
 import FindingsQueue from './pages/FindingsQueue'
@@ -50,12 +50,24 @@ export default function App() {
   const [, setToken] = useState(() => localStorage.getItem('api_token') || '')
   const [inputVal, setInputVal] = useState('')
   const [showPrompt, setShowPrompt] = useState(() => !localStorage.getItem('api_token'))
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setInputVal('')
+      setErrorMessage('Your current API token was rejected (401 Unauthorized). Please enter your valid API_TOKEN from your .env file to continue.')
+      setShowPrompt(true)
+    }
+    window.addEventListener('auth:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized)
+  }, [])
 
   const handleSaveToken = (e: React.FormEvent) => {
     e.preventDefault()
     if (inputVal.trim()) {
       localStorage.setItem('api_token', inputVal.trim())
       setToken(inputVal.trim())
+      setErrorMessage(null)
       setShowPrompt(false)
       window.location.reload()
     }
@@ -66,22 +78,50 @@ export default function App() {
       <div className="flex h-screen bg-gray-50 overflow-hidden relative">
         {/* API Token Prompt Modal when no token exists */}
         {showPrompt && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-gray-100">
+          <div
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowPrompt(false)
+            }}
+          >
+            <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full p-6 border border-gray-200">
+              <button
+                type="button"
+                onClick={() => setShowPrompt(false)}
+                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-gray-100 transition-colors"
+                title="Close"
+                aria-label="Close"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-3 bg-amber-50 rounded-xl text-amber-600">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="p-2.5 bg-gray-100 rounded-md text-gray-700">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                   </svg>
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900">API Authentication Required</h3>
+                  <h3 className="text-base font-semibold text-gray-900">API Authentication Required</h3>
                   <p className="text-xs text-gray-500">Sealer Security Dashboard</p>
                 </div>
               </div>
               <p className="text-sm text-gray-600 mb-5">
-                Enter your <code className="bg-gray-100 px-1 py-0.5 rounded text-xs font-mono text-gray-800">API_TOKEN</code> to authenticate and manage security actions.
+                Enter your <code className="bg-gray-100 px-1.5 py-0.5 rounded text-xs font-mono text-gray-800">API_TOKEN</code> to authenticate and manage security actions.
               </p>
+              {errorMessage && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md flex items-start gap-2.5 text-xs text-red-800">
+                  <svg className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <div>
+                    <span className="font-semibold block mb-0.5">Authentication Failed</span>
+                    {errorMessage}
+                  </div>
+                </div>
+              )}
               <form onSubmit={handleSaveToken} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Bearer Token</label>
@@ -90,21 +130,21 @@ export default function App() {
                     value={inputVal}
                     onChange={(e) => setInputVal(e.target.value)}
                     placeholder="Enter API token..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm focus:ring-2 focus:ring-gray-900 focus:outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-md border border-gray-300 text-sm focus:ring-1 focus:ring-gray-900 focus:border-gray-900 focus:outline-none font-mono"
                     autoFocus
                   />
                 </div>
-                <div className="flex justify-end gap-2.5 pt-2">
+                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowPrompt(false)}
-                    className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                    className="px-3.5 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
                   >
                     Continue as Guest
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 text-sm font-medium text-white bg-gray-950 hover:bg-gray-800 rounded-lg shadow-sm transition-colors"
+                    className="px-4 py-2 text-sm font-medium text-white bg-gray-950 hover:bg-gray-800 rounded-md transition-colors"
                   >
                     Authenticate
                   </button>
@@ -152,7 +192,21 @@ export default function App() {
           </nav>
 
           {/* Footer */}
-          <div className="px-5 py-4 border-t border-gray-800">
+          <div className="px-5 py-4 border-t border-gray-800 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setInputVal(localStorage.getItem('api_token') || '')
+                setErrorMessage(null)
+                setShowPrompt(true)
+              }}
+              className="flex items-center gap-2 text-xs text-gray-400 hover:text-white transition-colors text-left"
+            >
+              <svg className="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              </svg>
+              <span>Update API Token</span>
+            </button>
             <p className="text-xs text-gray-600">Never merges. Always logged.</p>
           </div>
         </aside>

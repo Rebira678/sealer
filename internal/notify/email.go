@@ -116,7 +116,7 @@ func (e *Email) SendWeeklyDigest(ctx context.Context, repoOwner, repoName string
 		return "", nil
 	}
 
-	subject := fmt.Sprintf("🔒 Sealer weekly digest — %s/%s", repoOwner, repoName)
+	subject := fmt.Sprintf("Sealer weekly digest — %s/%s", repoOwner, repoName)
 	html := BuildDigestHTML(repoOwner, repoName, findings, summary)
 	return e.Send(ctx, subject, html)
 }
@@ -156,7 +156,7 @@ th { background: #0f172a; color: #ffffff; }
 </style></head>
 <body>
 <div class="container">
-<h2>🔒 Sealer: Security Digest</h2>
+<h2>Sealer: Security Digest</h2>
 <p>Repository: <strong>%s/%s</strong> &nbsp;·&nbsp; Generated: %s</p>
 
 <!-- Funnel Metrics -->

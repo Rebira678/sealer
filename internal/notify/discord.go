@@ -156,7 +156,7 @@ func (d *Discord) SendFindingAlert(ctx context.Context, pkg, version, advisory, 
 	}
 
 	embed := DiscordEmbed{
-		Title:       fmt.Sprintf("🔒 Sealer: %s vulnerability in %s", priority, pkg),
+		Title:       fmt.Sprintf("Sealer: %s vulnerability in %s", priority, pkg),
 		Description: desc,
 		Color:       color,
 		Fields: []DiscordField{

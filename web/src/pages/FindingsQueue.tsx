@@ -99,7 +99,7 @@ export default function FindingsQueue() {
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
               filter === f.key
                 ? 'bg-gray-900 text-white'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -176,22 +176,22 @@ function FindingRow({
             <p className="text-xs text-gray-600 mt-1 line-clamp-1">{finding.summary || 'No summary available'}</p>
             <div className="flex items-center gap-3 mt-2 flex-wrap">
               <span className="text-xs text-gray-500 font-mono">
-                {finding.current_version} → <span className="text-green-700 font-semibold">{finding.fix_version || '?'}</span>
+                {finding.current_version} → <span className="text-gray-900 font-semibold">{finding.fix_version || '?'}</span>
               </span>
               <StateBadge state={finding.state} />
               {finding.reachable !== null && (
-                <span className={`text-xs font-medium ${finding.reachable ? 'text-red-600' : 'text-gray-500'}`}>
-                  {finding.reachable ? '⚠ Reachable' : '✓ Not reachable'}
+                <span className={`text-xs font-medium ${finding.reachable ? 'text-rose-700' : 'text-gray-500'}`}>
+                  {finding.reachable ? 'Reachable' : 'Not reachable'}
                 </span>
               )}
               {finding.ci_status && (
-                <span className={`text-xs font-medium ${finding.ci_status === 'passed' ? 'text-green-600' : finding.ci_status === 'failed' ? 'text-red-600' : 'text-gray-500'}`}>
+                <span className={`text-xs font-medium ${finding.ci_status === 'passed' ? 'text-emerald-700' : finding.ci_status === 'failed' ? 'text-rose-700' : 'text-gray-500'}`}>
                   CI: {finding.ci_status}
                 </span>
               )}
               {finding.pr_url && (
-                <a href={finding.pr_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">
-                  View PR ↗
+                <a href={finding.pr_url} target="_blank" rel="noopener noreferrer" className="text-xs text-gray-900 underline hover:text-gray-600">
+                  View PR
                 </a>
               )}
             </div>

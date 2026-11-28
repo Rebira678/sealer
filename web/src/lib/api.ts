@@ -13,6 +13,10 @@ async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
     ...options,
     headers,
   });
+  if (res.status === 401) {
+    window.dispatchEvent(new Event('auth:unauthorized'));
+    throw new Error('API error: 401 Unauthorized — invalid or missing API token');
+  }
   if (!res.ok) throw new Error(`API error: ${res.status} ${res.statusText}`);
   return res.json();
 }

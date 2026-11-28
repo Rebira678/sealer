@@ -960,7 +960,7 @@ func (o *Orchestrator) openPRForFinding(ctx context.Context, f *models.Finding) 
 
 	// 7. Create PR
 	prResp, err := o.GitHub.CreatePR(ctx, ghclient.PRRequest{
-		Title: fmt.Sprintf("🔒 Sealer: Bump %s %s → %s (fixes %s)", f.Package, f.CurrentVersion, f.FixVersion, f.AdvisoryID),
+		Title: fmt.Sprintf("Sealer: Bump %s %s → %s (fixes %s)", f.Package, f.CurrentVersion, f.FixVersion, f.AdvisoryID),
 		Body:  prBody,
 		Head:  branchName,
 		Base:  defaultBranch,
@@ -1238,7 +1238,7 @@ func buildPRDescription(f *models.Finding) string {
 		}
 	}
 
-	return fmt.Sprintf(`## 🔒 Security Fix by Sealer
+	return fmt.Sprintf(`## Security Fix by Sealer
 
 ### Vulnerability
 **Advisory:** %s
