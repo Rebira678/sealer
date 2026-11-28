@@ -1025,7 +1025,7 @@ func (o *Orchestrator) CheckFindingCIStatus(ctx context.Context, findingID int64
 				}
 				pkg = f.Package
 			}
-			ciErr := o.Discord.SendCIAlert(ctx, pkg, prURL, actionsURL, "CI passed ✅", true)
+			ciErr := o.Discord.SendCIAlert(ctx, pkg, prURL, actionsURL, "CI passed", true)
 			status := "sent"
 			if ciErr != nil {
 				status = "failed"
@@ -1037,7 +1037,7 @@ func (o *Orchestrator) CheckFindingCIStatus(ctx context.Context, findingID int64
 		prevFinding, _ := o.DB.GetFinding(ctx, findingID)
 		alreadyFailed := prevFinding != nil && prevFinding.CIStatus != nil && *prevFinding.CIStatus == models.CIStatusFailed
 		o.DB.UpdateFindingCIStatus(ctx, findingID, models.CIStatusFailed)
-		log.Printf("❌ CI failed for finding %d", findingID)
+		log.Printf("CI failed for finding %d", findingID)
 		// Notify Discord of CI failure once per failure transition
 		if !alreadyFailed && o.Discord != nil {
 			prURL := ""
@@ -1048,7 +1048,7 @@ func (o *Orchestrator) CheckFindingCIStatus(ctx context.Context, findingID int64
 				}
 				pkg = prevFinding.Package
 			}
-			ciErr := o.Discord.SendCIAlert(ctx, pkg, prURL, actionsURL, "CI failed ❌", false)
+			ciErr := o.Discord.SendCIAlert(ctx, pkg, prURL, actionsURL, "CI failed", false)
 			notifStatus := "sent"
 			if ciErr != nil {
 				notifStatus = "failed"

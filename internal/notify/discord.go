@@ -177,7 +177,7 @@ func (d *Discord) SendFindingAlert(ctx context.Context, pkg, version, advisory, 
 // Format: package, "from -> to" versions, upgrade type, priority, PR link.
 func (d *Discord) SendPRAlert(ctx context.Context, pkg, fromVer, toVer, upgradeType, priority, prURL string, prNumber int) error {
 	embed := DiscordEmbed{
-		Title:       fmt.Sprintf("🔧 Sealer: PR opened for %s", pkg),
+		Title:       fmt.Sprintf("Sealer: PR opened for %s", pkg),
 		Description: fmt.Sprintf("[View Pull Request #%d on GitHub](%s)", prNumber, prURL),
 		Color:       0x3498DB,
 		Fields: []DiscordField{
@@ -196,11 +196,9 @@ func (d *Discord) SendPRAlert(ctx context.Context, pkg, fromVer, toVer, upgradeT
 // SendCIAlert sends a formatted alert for CI pass or fail, including PR link and Actions run link.
 func (d *Discord) SendCIAlert(ctx context.Context, pkg, prURL, actionsRunURL, ciResult string, passed bool) error {
 	color := 0x00AA00
-	icon := "✅"
 	titleStatus := "CI passed"
 	if !passed {
 		color = 0xFF0000
-		icon = "❌"
 		titleStatus = "CI failed"
 	}
 
@@ -221,7 +219,7 @@ func (d *Discord) SendCIAlert(ctx context.Context, pkg, prURL, actionsRunURL, ci
 	}
 
 	embed := DiscordEmbed{
-		Title:       fmt.Sprintf("%s Sealer: %s for %s", icon, titleStatus, pkg),
+		Title:       fmt.Sprintf("Sealer: %s for %s", titleStatus, pkg),
 		Description: desc,
 		Color:       color,
 		Fields:      fields,
