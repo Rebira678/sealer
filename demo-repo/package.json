@@ -1,0 +1,23 @@
+{
+  "name": "sealer-demo-app",
+  "version": "1.0.0",
+  "description": "A demo Express app with known vulnerable dependencies for Sealer testing",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node -e 'console.log(\"Tests pass\")' && exit 0"
+  },
+  "dependencies": {
+    "axios": "0.21.2",
+    "express": "4.21.2",
+    "json5": "1.0.1",
+    "lodash": "4.17.19",
+    "minimist": "1.2.5",
+    "qs": "6.5.2",
+    "semver": "7.3.4",
+    "yaml": "1.10.0"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}
