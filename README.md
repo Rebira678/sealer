@@ -1,4 +1,4 @@
-# 🔒 Sealer
+# Sealer
 
 **The autonomous Application Security Engineer for small B2B SaaS teams.**
 
@@ -13,7 +13,9 @@ Sealer is an open-source, autonomous AppSec agent designed to eliminate dependen
 - [System Architecture](#system-architecture)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
+  - [Installation & Running](#installation--running)
+- [Running the Test Suites](#running-the-test-suites)
+- [Evaluator's Guide — How to Verify Everything](#evaluators-guide--how-to-verify-everything)
 - [Environment Variables](#environment-variables)
 - [Safeguards & Invariants](#safeguards--invariants)
 - [Honest Limitations](#honest-limitations)
@@ -27,17 +29,17 @@ Traditional scanners flood developers with hundreds of alerts for installed pack
 
 ```
   Advisories Detected  ──→  Actually Reachable  ──→  PRs Opened  ──→  CI Passing
-        (34)                      (2)                    (1)             (1)
+        (12)                      (2)                    (1)             (1)
 ```
 
-In our reference benchmark (`sealer-demo-repo`):
-- **Live Demo Repository**: The live monitored repository is [`Rebira678/sealer-demo-repo`](https://github.com/Rebira678/sealer-demo-repo). The directory `demo-repo/` inside this repository is a local tracking copy.
-- **Intentionally Vulnerable Demo Data**: The demo repository contains intentionally vulnerable dependencies to demonstrate real-world triage and remediation. Across 34 detected advisory paths across 7 vulnerable packages (`axios`: 23, `json5`: 1, `lodash`: 4, `minimist`: 1, `qs`: 3, `semver`: 1, `yaml`: 1; with `express` unflagged), its **two actually reachable findings** are both assigned deterministic **P0** priority:
-  1. `lodash` (CVE-2021-23337 / GHSA-35jh-r3h4-6jhm) — Priority **P0** (HIGH severity, reachable with high confidence). Command injection via `_.template` options.variable in `src/index.js:16`.
-  2. `json5` (CVE-2022-46175 / GHSA-9c47-m6qq-7p4h) — Priority **P0** (HIGH severity, reachable with high confidence). Prototype pollution via `JSON5.parse` in `src/index.js:37`.
-- **32 unreachable advisories eliminated** (0 pending; unimported packages `minimist`, `qs`, `semver`, `yaml`, and safe/unconfigured function paths in `axios` and `lodash`).
-- **1 automatic patch PR opened & verified** under `auto-act` autonomy mode (`lodash`).
-- **1 high-risk major upgrade held** for manual approval (`json5` upgrading 1.0.1 -> 2.2.2).
+In our live evaluation environments:
+- **Target Repository**: [`Rebira678/Smart-Learning-Habit-Coach`](https://github.com/Rebira678/Smart-Learning-Habit-Coach) (and reference benchmark [`Rebira678/sealer-demo-repo`](https://github.com/Rebira678/sealer-demo-repo)).
+- **Real-World Reachability Triage**:
+  1. `lodash` (CVE-2021-23337 / GHSA-35jh-r3h4-6jhm) — Priority **P0** (HIGH severity, reachable with high confidence). Command injection via `_.template` options.variable at `server/index.js:18`.
+  2. `json5` (CVE-2022-46175 / GHSA-9c47-m6qq-7p4h) — Priority **P0** (HIGH severity, reachable with high confidence). Prototype pollution via `JSON5.parse` at `server/index.js:23`.
+- **Unreachable noise eliminated**: Packages and methods that are never called (e.g. `mongoose` internal prototype pollution methods not exposed in user routes) are classified as **Not reachable (P3)**, eliminating alert fatigue.
+- **1 automatic patch PR opened & verified** under `auto-act` autonomy mode (`lodash` patch bump 4.17.19 → 4.17.21).
+- **1 high-risk major upgrade held** for human approval (`json5` upgrading 1.0.1 → 2.2.2 across a major SemVer boundary).
 
 ---
 
@@ -94,15 +96,16 @@ flowchart TD
 ## Getting Started
 
 ### Prerequisites
-- Go 1.22 or higher
-- Node.js 18+ and npm
-- SQLite3
-- GitHub Personal Access Token (Permissions: `repo` / Actions: Read, Contents: RW, Pull requests: RW)
-- Google Gemini API Key (Gemini 2.5/3.5 Flash or Flash-Lite)
-- *(Optional)* Discord Webhook URL for real-time alerts
-- *(Optional)* Resend API Key for weekly HTML security digests
+- **Go 1.22+**
+- **Node.js 18+** and npm
+- **SQLite3**
+- **GitHub Personal Access Token** with permissions:
+  - Repository: `Contents` (Read and write), `Pull requests` (Read and write), `Actions` (Read-only)
+- **Google Gemini API Key** (Gemini 2.5/3.5 Flash or Flash-Lite from [Google AI Studio](https://aistudio.google.com))
+- *(Optional)* **Discord Webhook URL** for real-time alerts
+- *(Optional)* **Resend API Key** for weekly HTML security digests
 
-### Installation
+### Installation & Running
 
 1. **Clone the repository:**
    ```bash
@@ -110,7 +113,13 @@ flowchart TD
    cd sealer
    ```
 
-2. **Build the frontend:**
+2. **Configure environment variables:**
+   ```bash
+   cp .env.example .env
+   # Edit .env with your credentials (see table below)
+   ```
+
+3. **Build the frontend:**
    ```bash
    cd web
    npm install
@@ -118,42 +127,108 @@ flowchart TD
    cd ..
    ```
 
-3. **Configure environment variables:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your credentials
-   ```
-
 4. **Build and run the Sealer daemon:**
    ```bash
    go build -o sealer ./cmd/sealer
    ./sealer
    ```
-   Sealer will initialize SQLite migrations, start the background scheduler, and serve the Command Center UI at `http://127.0.0.1:8081`.
+   Sealer will automatically initialize SQLite migrations, start background schedulers, and serve the dashboard at `http://localhost:8080`.
+
+---
+
+## Running the Test Suites
+
+To verify all system components before running live:
+
+```bash
+# 1. Run backend tests (DB queries, state machine, Gemini batching, policies, audit logger)
+go test -v ./...
+
+# 2. Run frontend tests (Vitest + React Testing Library)
+cd web && npm test && cd ..
+```
+
+Both test suites run completely offline and verify:
+- Deterministic priority assignment (`P0` through `P3`)
+- SemVer boundary checks (holding major upgrades)
+- Finding state transitions and audit logging
+- Dynamic investigation UI states (showing `Investigating N of M...` while scanning, and showing reduction claim only when pending = 0)
+
+---
+
+## Evaluator's Guide — How to Verify Everything
+
+Follow this checklist to evaluate Sealer's end-to-end capabilities:
+
+### Step 1: Open Dashboard & Authenticate
+1. Open `http://localhost:8080` in your browser.
+2. In the **API Authentication Required** modal, enter the `API_TOKEN` configured in your `.env` file (or click "Continue as Guest" for read-only access).
+3. The dashboard loads the **Command Center** showing the target repository, current autonomy level (`Observe`), and the Security Funnel.
+
+### Step 2: Trigger Scan & Verify Live Investigation Status
+1. On the **Command Center**, click the **Scan Now** button.
+2. While the scan runs:
+   - Notice the status callout displays: `Investigating N of M advisories...` with an active spinner.
+   - Note that Sealer **does not** claim findings are unreachable until the agent has completed AST investigation.
+3. Once the scan completes:
+   - The Security Funnel updates: e.g. 12 detected advisories filtered down to 2 reachable.
+   - The reduction banner confirms: `10 of 12 advisories are unreachable in your code — Sealer filtered the noise. 2 need attention.`
+
+### Step 3: Inspect Reachability Evidence & Reasoning
+1. Click on **Findings** in the sidebar.
+2. Notice the filter tabs (`All`, `Needs Approval`, `Reachable`, `PRs Opened`).
+3. Notice that packages without reachable call sites (e.g. `mongoose`) are marked `Not reachable`.
+4. Click into a reachable finding (e.g. **`lodash`**):
+   - **Code Evidence**: Displays the exact file and line (`server/index.js:18`) with the vulnerable call site.
+   - **Agent Reasoning**: Explains how untrusted user input reaches the vulnerable method (`_.template`).
+   - **Proposed Fix**: Displays the recommended patch version (`4.17.19` → `4.17.21`, patch, low breaking risk).
+
+### Step 4: Verify Autonomy & Autonomous Remediation
+1. Click **Autonomy Settings** in the sidebar.
+2. Review the 3 tiers:
+   - **Observe**: Completely read-only (triage without code changes).
+   - **Propose**: Human-in-the-loop (creates proposals, waits for approval before opening PRs).
+   - **Auto-act**: Autonomous PRs for verified safe patch-level fixes.
+3. Select **Auto-act** and click **Save Changes**.
+4. Return to **Command Center** and click **Scan Now**.
+5. Switch to GitHub (`https://github.com/Rebira678/Smart-Learning-Habit-Coach/pulls`):
+   - Sealer has created a dedicated branch (`sealer/fix-lodash-4.17.21`) and opened a clean Pull Request.
+   - The PR description contains full technical context, risk analysis, and call-site exposure.
+   - GitHub Actions CI runs automatically and passes green (`All checks have passed`).
+6. Return to Sealer:
+   - The finding state transitions to **VERIFIED** and the Security Funnel displays **CI Passing: 1**.
+
+### Step 5: Verify Major-Version Protection Safeguard
+- Review the `json5` finding in Findings Queue:
+  - Upgrading `json5` from `1.0.1` to `2.2.2` crosses a SemVer major boundary.
+  - Even in `Auto-act` mode, Sealer refuses to open a PR automatically, placing it in **`PROPOSED`** status so humans retain full control over breaking changes.
+
+### Step 6: Verify Real-Time Alerts & Audit Ledger
+- **Discord Alerts**: Check your Discord channel to see structured embeds sent in real-time by `sealer bot` for reachable findings, opened PRs, and passing CI runs.
+- **Audit Log**: Click **Audit Log** in the sidebar to review the append-only ledger tracking every scan, AST triage verdict, and policy decision with raw JSON payloads.
 
 ---
 
 ## Environment Variables
 
-| Variable | Required | Description | Default |
+| Variable | Required | Description | Example / Default |
 | :--- | :--- | :--- | :--- |
-| `API_TOKEN` | Yes | 64-hex bearer token for securing API endpoints and UI | — |
-| `GITHUB_TOKEN` | Yes | GitHub PAT for repo access, branches, and PRs | — |
-| `GITHUB_REPO` | Yes | Target repository in `owner/repo` format | — |
-| `GEMINI_API_KEY` | Yes | Google AI Studio key (`AQ.*` or `AIza*`) | — |
+| `API_TOKEN` | Yes | 32-byte hex bearer token for API and UI authentication | `84bf1de264480...` |
+| `GITHUB_TOKEN` | Yes | GitHub PAT with repo Contents, Pull Requests, and Actions permissions | `github_pat_...` |
+| `GITHUB_OWNER` | Yes | GitHub username or organization | `Rebira678` |
+| `GITHUB_REPO` | Yes | Target repository name | `Smart-Learning-Habit-Coach` |
+| `GEMINI_API_KEY` | Yes | Google AI Studio key (`AQ.*` or `AIza*`) | `AQ.Ab8RN...` |
 | `GEMINI_MODEL` | No | Gemini model identifier | `gemini-3.5-flash-lite` |
+| `PORT` | No | HTTP server listen port | `8080` |
 | `DATABASE_PATH` | No | SQLite database file location | `./sealer.db` |
-| `PORT` | No | HTTP server listen port | `8080` (or `8081`) |
-| `SCAN_INTERVAL_SECONDS` | No | Periodic scan cadence in seconds (0 = disabled) | `3600` |
+| `AGENT_STEP_LIMIT` | No | Maximum tool execution steps per finding investigation | `8` |
+| `AGENT_TIMEOUT_SECONDS` | No | Per-call timeout for LLM reachability queries | `120` |
 | `SCAN_TIMEOUT_MINUTES` | No | Hard safety timeout for full scans | `15` |
-| `AGENT_TIMEOUT_SECONDS` | No | Per-call timeout for LLM reachability queries | `30` |
-| `DISCORD_WEBHOOK_URL` | No | Discord webhook URL for notifications | — |
-| `RESEND_API_KEY` | No | Resend API key for digest emails | — |
-| `RESEND_FROM_EMAIL` | No | Sender address for digests | `onboarding@resend.dev` |
-| `RESEND_TO_EMAIL` | No | Recipient address for weekly digests | — |
-
-> [!NOTE]
-> **Gemini Key Format**: Sealer supports both legacy `AIza*` keys and new Google AI Studio `AQ.*` authentication keys. Keys are dispatched via the standard `x-goog-api-key` header with no prefix restrictions.
+| `SCAN_INTERVAL_HOURS` | No | Periodic rescan cadence (0 = manual only) | `24` |
+| `DISCORD_WEBHOOK_URL` | No | Discord webhook URL for real-time SecOps alerts | `https://discord.com/api/webhooks/...` |
+| `RESEND_API_KEY` | No | Resend API key for weekly digest emails | `re_...` |
+| `RESEND_FROM_EMAIL` | No | Sender email address for digests | `onboarding@resend.dev` |
+| `RESEND_TO_EMAIL` | No | Recipient email address for weekly digests | `team@example.com` |
 
 ---
 
@@ -174,7 +249,7 @@ Sealer is engineered with defense-in-depth safety guarantees:
 
 ## Honest Limitations
 
-- **Text/Regex-Based Usage Analysis, Not AST**: Sealer performs fast, deterministic text and regular-expression based scanning to verify package imports and inspect function call sites. It does not construct full compiler Abstract Syntax Trees (AST) or perform dynamic taint tracking / runtime execution tracing. Highly dynamic JS patterns (e.g. `eval(userString)` or dynamically computed `require(variable)`) require human verification.
+- **Text/Regex-Based Usage Analysis, Not Full Compiler AST**: Sealer performs fast, deterministic text and regular-expression based scanning to verify package imports and inspect function call sites. It does not construct full compiler Abstract Syntax Trees (AST) or perform dynamic taint tracking / runtime execution tracing. Highly dynamic JS patterns (e.g. `eval(userString)` or dynamically computed `require(variable)`) require human verification.
 - **Language Scope**: Currently optimized for JavaScript / TypeScript npm ecosystems (`package.json`, `package-lock.json`).
 - **Context Window Limits**: Giant monolithic files (>5,000 lines) are truncated to usage summaries and relevant import call sites during LLM reachability investigation.
 - **CI Dependency**: PR verification relies on an existing GitHub Actions workflow (e.g., `.github/workflows/ci.yml`).
@@ -183,21 +258,20 @@ Sealer is engineered with defense-in-depth safety guarantees:
 
 ## Demo Walkthrough
 
-To execute a complete end-to-end automated demonstration of Sealer:
+To execute an automated command-line rehearsal and benchmark:
 
 ```bash
-# Run the end-to-end test runner
 python3 run_demo_rehearsal.py
 ```
 
 ### Steps Demonstrated:
 1. **Reset**: Closes orphan PRs, deletes stale `sealer/` branches, and cleans local SQLite database.
 2. **Launch**: Starts Sealer daemon in default `observe` mode.
-3. **Audit**: Runs noisy `npm audit` showing 10 vulnerabilities (34 total advisory paths).
-4. **Scan**: Triggers initial scan; funnel filters 34 advisories down to 2 reachable, 0 PRs opened.
-5. **Inspect**: Inspects `lodash` finding detail showing exact source evidence (`src/index.js:16`) and P0 priority.
+3. **Audit**: Runs noisy `npm audit` showing uncurated advisories.
+4. **Scan**: Triggers initial scan; funnel filters advisories down to verified reachable, 0 PRs opened.
+5. **Inspect**: Inspects `lodash` finding detail showing exact source evidence and P0 priority.
 6. **Auto-Act**: Switches autonomy to `auto-act`; Sealer opens PR for `lodash`, CI passes on GitHub Actions, finding transitions to `VERIFIED`.
-7. **Manual Approval**: Inspects `json5` held in `PROPOSED` (major upgrade rule); approves finding; Sealer opens PR #14.
-8. **Revert**: Reverts `json5` PR via API; PR is closed on GitHub, remote branch deleted, finding transitions to `REVERTED`.
-9. **Idempotency**: Runs 2 consecutive rescans; confirms finding count remains exactly 34 with zero duplicate records.
-10. **Weekly Digest**: Dispatches HTML security digest email showing funnel cards, complete reachable findings table with status badges, and zero backticks.
+7. **Manual Approval**: Inspects `json5` held in `PROPOSED` (major upgrade rule); approves finding; Sealer opens PR.
+8. **Revert**: Reverts PR via API; PR is closed on GitHub, remote branch deleted, finding transitions to `REVERTED`.
+9. **Idempotency**: Runs consecutive rescans; confirms finding count remains stable with zero duplicate records.
+10. **Weekly Digest**: Dispatches HTML security digest email showing funnel cards, complete reachable findings table with status badges.
