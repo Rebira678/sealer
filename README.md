@@ -32,12 +32,12 @@ Traditional scanners flood developers with hundreds of alerts for installed pack
 
 In our reference benchmark (`sealer-demo-repo`):
 - **Live Demo Repository**: The live monitored repository is [`Rebira678/sealer-demo-repo`](https://github.com/Rebira678/sealer-demo-repo). The directory `demo-repo/` inside this repository is a local tracking copy.
-- **Intentionally Vulnerable Demo Data**: The demo repository contains intentionally vulnerable dependencies to demonstrate real-world triage and remediation. Across 34 detected advisory paths, its **two actually reachable findings** are:
-  1. `lodash` (CVE-2021-23337 / GHSA-35jh-r3h4-6jhm) — Command injection via `_.template` options.variable.
-  2. `json5` (CVE-2022-46175 / GHSA-9c47-m6qq-7p4h) — Prototype pollution via `JSON5.parse`.
-- **32 unreachable advisories eliminated** (unimported packages like `minimist`, `qs`, `semver`, `yaml`, and patched functions in `axios`).
+- **Intentionally Vulnerable Demo Data**: The demo repository contains intentionally vulnerable dependencies to demonstrate real-world triage and remediation. Across 34 detected advisory paths across 7 vulnerable packages (`axios`: 23, `json5`: 1, `lodash`: 4, `minimist`: 1, `qs`: 3, `semver`: 1, `yaml`: 1; with `express` unflagged), its **two actually reachable findings** are both assigned deterministic **P0** priority:
+  1. `lodash` (CVE-2021-23337 / GHSA-35jh-r3h4-6jhm) — Priority **P0** (HIGH severity, reachable with high confidence). Command injection via `_.template` options.variable in `src/index.js:16`.
+  2. `json5` (CVE-2022-46175 / GHSA-9c47-m6qq-7p4h) — Priority **P0** (HIGH severity, reachable with high confidence). Prototype pollution via `JSON5.parse` in `src/index.js:37`.
+- **32 unreachable advisories eliminated** (0 pending; unimported packages `minimist`, `qs`, `semver`, `yaml`, and safe/unconfigured function paths in `axios` and `lodash`).
 - **1 automatic patch PR opened & verified** under `auto-act` autonomy mode (`lodash`).
-- **1 high-risk major upgrade held** for manual approval (`json5`).
+- **1 high-risk major upgrade held** for manual approval (`json5` upgrading 1.0.1 -> 2.2.2).
 
 ---
 
