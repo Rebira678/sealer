@@ -203,6 +203,8 @@ type Overview struct {
 	Reachable          int         `json:"reachable"`
 	PRsOpened          int         `json:"prs_opened"`
 	CIPassing          int         `json:"ci_passing"`
+	Pending            int         `json:"pending"`
+	Investigated       int         `json:"investigated"`
 	Repository         *Repository `json:"repository"`
 	LastScan           *Scan       `json:"last_scan"`
 }

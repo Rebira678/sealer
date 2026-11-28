@@ -69,6 +69,8 @@ export interface Overview {
   reachable: number
   prs_opened: number
   ci_passing: number
+  pending: number
+  investigated: number
   repository: Repository | null
   last_scan: Scan | null
 }

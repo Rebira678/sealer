@@ -359,6 +359,16 @@ func (db *DB) GetOverview(ctx context.Context, repoID int64) (*models.Overview, 
 		SELECT COUNT(*) FROM findings WHERE repo_id = ? AND reachable = 1 AND pr_url IS NOT NULL AND pr_url != '' AND ci_status = 'passed' AND state IN ('PR_OPENED', 'VERIFIED')
 	`, repoID).Scan(&o.CIPassing)
 
+	// Pending findings (state = 'DETECTED' or reachable IS NULL)
+	db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM findings WHERE repo_id = ? AND (state = 'DETECTED' OR reachable IS NULL) AND state != 'DISMISSED'
+	`, repoID).Scan(&o.Pending)
+
+	// Investigated findings (state != 'DETECTED' and reachable IS NOT NULL and state != 'DISMISSED')
+	db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM findings WHERE repo_id = ? AND state != 'DETECTED' AND reachable IS NOT NULL AND state != 'DISMISSED'
+	`, repoID).Scan(&o.Investigated)
+
 	repo, err := db.GetRepositoryByID(ctx, repoID)
 	if err != nil {
 		return nil, err

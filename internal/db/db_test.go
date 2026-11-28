@@ -221,4 +221,10 @@ func TestGetOverview(t *testing.T) {
 	if overview.Reachable != 0 {
 		t.Errorf("expected 0 reachable (no verdicts yet), got %d", overview.Reachable)
 	}
+	if overview.Pending != 3 {
+		t.Errorf("expected 3 pending, got %d", overview.Pending)
+	}
+	if overview.Investigated != 0 {
+		t.Errorf("expected 0 investigated, got %d", overview.Investigated)
+	}
 }

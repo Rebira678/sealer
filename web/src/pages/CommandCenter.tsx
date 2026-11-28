@@ -161,16 +161,34 @@ export default function CommandCenter() {
           {/* Reduction callout */}
           {overview.advisories_detected > 0 && (
             <div className="mt-4 rounded-md bg-gray-50 border border-gray-200 px-4 py-3 flex items-center justify-between text-xs text-gray-700">
-              <p>
-                <span className="font-semibold text-gray-900">
-                  {overview.advisories_detected - overview.reachable} of {overview.advisories_detected}
-                </span>{' '}
-                advisories are unreachable in your code — Sealer filtered the noise.
-              </p>
-              {overview.reachable > 0 && (
-                <span className="font-medium text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
-                  {overview.reachable} need attention
-                </span>
+              {(overview.pending ?? 0) > 0 ? (
+                <div className="flex items-center gap-2">
+                  <svg className="animate-spin h-3.5 w-3.5 text-gray-500" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  <p>
+                    Investigating{' '}
+                    <span className="font-semibold text-gray-900">
+                      {overview.investigated ?? (overview.advisories_detected - (overview.pending ?? 0))}
+                    </span>{' '}
+                    of <span className="font-semibold text-gray-900">{overview.advisories_detected}</span> advisories...
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p>
+                    <span className="font-semibold text-gray-900">
+                      {overview.advisories_detected - overview.reachable} of {overview.advisories_detected}
+                    </span>{' '}
+                    advisories are unreachable in your code — Sealer filtered the noise.
+                  </p>
+                  {overview.reachable > 0 && (
+                    <span className="font-medium text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
+                      {overview.reachable} need attention
+                    </span>
+                  )}
+                </>
               )}
             </div>
           )}
