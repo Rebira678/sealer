@@ -1,0 +1,22 @@
+# Sealer
+.env
+sealer.db
+sealer.db-journal
+sealer.db-wal
+*.db
+*.db-wal
+*.db-shm
+evidence/*.db
+evidence/*.log
+evidence/screens/
+run_demo_rehearsal.py
+tmp/
+dist/
+web/node_modules/
+web/dist/
+node_modules/
+demo-repo/node_modules/
+*.exe
+*.test
+*.out
+.DS_Store
