@@ -105,34 +105,61 @@ flowchart TD
 - *(Optional)* **Discord Webhook URL** for real-time alerts
 - *(Optional)* **Resend API Key** for weekly HTML security digests
 
-### Installation & Running
+### Installation & Running (From Zip or Git Clone)
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/rebira/sealer.git
-   cd sealer
-   ```
+#### 1. Extract Archive (if using Zip)
+```bash
+unzip sealer.zip -d sealer
+cd sealer
+```
 
-2. **Configure environment variables:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your credentials (see table below)
-   ```
+#### 2. Configure Environment Variables (`.env`)
+Sealer reads configuration from a root `.env` file on startup. A template `.env.example` is provided:
+```bash
+cp .env.example .env
+```
+Open `.env` in your text editor and fill in the required variables:
+- `API_TOKEN`: A secret hex token used to authenticate into the Web UI (generate one quickly with `openssl rand -hex 16` or choose any secure string).
+- `GITHUB_TOKEN`: GitHub Personal Access Token (classic or fine-grained) with `Contents: Read and write`, `Pull requests: Read and write`, and `Actions: Read-only`.
+- `GITHUB_OWNER`: GitHub username or organization (e.g. `Rebira678`).
+- `GITHUB_REPO`: Target repository name (e.g. `Smart-Learning-Habit-Coach`).
+- `GEMINI_API_KEY`: API key from [Google AI Studio](https://aistudio.google.com) (supports both `AQ.*` and `AIza*` formats).
+- *(Optional)* `DISCORD_WEBHOOK_URL`: Discord channel webhook for instant SecOps alerts.
+- *(Optional)* `RESEND_API_KEY`: Resend API key for HTML weekly digests.
 
-3. **Build the frontend:**
-   ```bash
-   cd web
-   npm install
-   npm run build
-   cd ..
-   ```
+> [!NOTE]
+> **Automatic Database Provisioning:** You do **not** need to supply or import a `.db` file. Sealer automatically provisions SQLite at `./sealer.db` and runs all schema migrations (tables for scans, findings, repositories, audit events, and LLM calls) on first boot.
 
-4. **Build and run the Sealer daemon:**
-   ```bash
-   go build -o sealer ./cmd/sealer
-   ./sealer
-   ```
-   Sealer will automatically initialize SQLite migrations, start background schedulers, and serve the dashboard at `http://localhost:8080`.
+#### 3. Install Frontend Dependencies & Build UI
+```bash
+cd web
+npm install
+npm run build
+cd ..
+```
+*(This bundles the React + Vite single-page application into `web/dist`, which the Go binary serves directly).*
+
+#### 4. Build and Run the Sealer Daemon
+```bash
+go build -o sealer ./cmd/sealer
+./sealer
+```
+On boot, Sealer prints:
+```text
+Sealer starting...
+Applying migration 1: initial_schema
+Migration 1 applied successfully
+...
+Database initialized at ./sealer.db
+Tracking repository: Rebira678/Smart-Learning-Habit-Coach (id=1, autonomy=observe)
+Serving frontend from web/dist
+Sealer listening on http://127.0.0.1:8080
+```
+
+#### 5. Open Dashboard & Authenticate
+Open **`http://localhost:8080`** in your browser. When prompted by the modal, enter your configured `API_TOKEN` to access the Command Center.
+
+*(Development alternative: If modifying frontend code, run `./sealer` in one terminal and `cd web && npm run dev` in another).*
 
 ---
 
